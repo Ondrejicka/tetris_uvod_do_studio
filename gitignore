@@ -1,0 +1,31 @@
+# ==========================================
+# .gitignore – tetris_uvod_do_studio (HTML + JSON)
+# ==========================================
+
+# --- Dočasné súbory MS Office / LibreOffice ---
+~$*
+.~lock.*#
+*.tmp
+*.bak
+
+# --- Operačné systémy ---
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*~
+
+# --- Editory ---
+.vscode/
+.idea/
+*.swp
+
+# --- Node / npm (ak by ste použili nástroje alebo knižnice) ---
+node_modules/
+npm-debug.log*
+dist/
+build/
+
+# --- Logy a lokálne nastavenia ---
+*.log
+.env
