@@ -1,13 +1,13 @@
 # Neon Tetris
 
-Školský projekt na predmet Úvod do štúdia – hra Tetris v prehliadači.
-
 ## Spustenie
 
 Otvor `index.html` v prehliadači.
 
-## Súbory
+## Ovládanie
 
-- `index.html` – hra
-- `UdS_pondelok_10_Tetris.docx` – dokumentácia
-- `UdS_pondelok_10_Tetris.pptx` – prezentácia
+- `A` / `D` – pohyb doľava / doprava
+- `W` / `S` – otočenie
+- `E` – rýchly pohyb nadol
+- `Medzerník` – okamžitý pád
+- `P` – pauza
