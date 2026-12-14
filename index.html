@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
+    // Kódovanie znakov a nastavenie zobrazenia na mobilných zariadeniach
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Neon Tetris</title>
     <style>
+        // CSS premenné pre farby a okraje
         :root {
             --bg-color: #0f172a;
             --panel-bg: #1e293b;
@@ -13,6 +15,7 @@
             --border-color: #334155;
         }
 
+        // Základné nastavenie box-modelu, okrajov a písma
         8 {
             box-sizing: border-box;
             margin: 0;
@@ -20,6 +23,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
+        // Rozloženie tela stránky na stred
         body {
             background-color: var(--bg-color);
             color: var(--text-color);
@@ -30,6 +34,7 @@
             overflow: hidden;
         }
 
+        // Hlavný obal hry
         .game-wrapper {
             display: flex;
             gap: 25px;
@@ -39,6 +44,7 @@
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-color);
         }
 
+        // Kontajner pre hlavné herné plátno
         .canvas-container {
             position: relative;
             border: 3px solid var(--border-color);
@@ -48,10 +54,12 @@
             box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
         }
 
+        // Zobrazenie canvasu ako blokového prvku
         canvas {
             display: block;
         }
 
+        // Pravý bočný panel
         .side-panel {
             display: flex;
             flex-direction: column;
@@ -59,9 +67,619 @@
             width: 180px;
         }
 
+        // Nadpis hry
         .title {
             font-size: 28px;
             font-weight: 800;
+            text-align: center;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+
+        // Box pre štatistiky a náhľad ďalšieho dielika
+        .stat-box {
+            background: #0f172a;
+            padding: 12px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        // Popis štatistiky
+        .stat-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        // Hodnota štatistiky
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        // Plátno pre ďalší dielik
+        #next-canvas {
+            margin: 0 auto;
+            background: transparent;
+        }
+
+        // Panel s informáciami o ovládaní
+        .controls-info {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+
+        // Zvýraznenie klávesov v nápovede
+        .controls-info span {
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        // Štýl tlačidiel
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #38bdf8, #3b82f6);
+            color: white;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+        }
+
+        // Efekt pri prejdení myšou nad tlačidlom
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        // Efekt pri stlačení tlačidla
+        button:active {
+            transform: translateY(1px);
+        }
+
+        // Prekrývacia vrstva pre štart, pauzu a koniec hry
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        // Nadpis v prekrývacej vrstve
+        .overlay h2 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            color: #f43f5e;
+        }
+
+        // Farba nadpisu pri pauze
+        .overlay.paused h2 {
+            color: #38bdf8;
+        }
+
+        // Skrytie prvku
+        .hidden {
+            display: none !important;
+        }
+
+        // Dodatočný vnútorný okraj pre body
+        body {
+            padding: 25px;
+        }
+
+        // Farba nadpisu
+        .title {
+            color: #5C6AC4;
+        }
+    </style>
+</head>
+<body>
+
+// Hlavný herný kontajner
+<div class="game-wrapper">
+    // Ľavá časť s hracím poľom a prekrytím
+    <div class="canvas-container">
+        <canvas id="board" width="300" height="600"></canvas>
+        
+        <div id="overlay" class="overlay">
+            <h2 id="overlay-title">TETRIS</h2>
+            <p id="overlay-subtitle" style="margin-bottom: 20px; color: #cbd5e1;">Pripravený na hru?</p>
+            <button id="start-btn">HRAŤ</button>
+        </div>
+    </div>
+
+    // Pravý panel so štatistikami a ovládaním
+    <div class="side-panel">
+        <div>
+            <div class="title">TETRIS</div>
+            
+            // Náhľad ďalšieho dielika
+            <div class="stat-box">
+                <div class="stat-label">Ďalšia</div>
+                <canvas id="next-canvas" width="120" height="100"></canvas>
+            </div>
+
+            // Skóre
+            <div class="stat-box">
+                <div class="stat-label">Skóre</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+
+            // Level
+            <div class="stat-box">
+                <div class="stat-label">Level</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+
+            // Počet zmazaných riadkov
+            <div class="stat-box">
+                <div class="stat-label">Riadky</div>
+                <div class="stat-value" id="lines">0</div>
+            </div>
+        </div>
+
+        // Ovládanie a tlačidlo pauzy
+        <div>
+            <div class="controls-info">
+                <div><span>A</span> - Pohyb doľava</div>
+                <div><span>D</span> - Pohyb doprava</div>
+                <div><span>W/S</span> - Otočiť</div>
+                <div><span>E</span> - Rýchly pohyb nadol</div>
+                <div><span>Medzerník</span> - Okamžitý pád</div>
+                <div><span>P</span> - Pauza</div>
+            </div>
+            <button id="pause-btn">PAUZA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Získanie plátien a ich 2D kontextov
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const nextCanvas = document.getElementById('next-canvas');
+    const nextCtx = nextCanvas.getContext('2d');
+
+    // Rozmery mriežky a veľkosť bloku
+    const COLS = 10;
+    const ROWS = 20;
+    const BLOCK_SIZE = 30;
+
+    // Farby jednotlivých dielikov
+    const COLORS = [
+        null,
+        '#06b6d4', // I
+        '#3b82f6', // J
+        '#f97316', // L
+        '#eab308', // O
+        '#22c55e', // S
+        '#a855f7', // T
+        '#ef4444'  // Z
+    ];
+
+    // Tvary dielikov v maticiach
+    const SHAPES = [
+        [],
+        [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]], // I
+        [[2, 0, 0], [2, 2, 2], [0, 0, 0]],                     // J
+        [[0, 0, 3], [3, 3, 3], [0, 0, 0]],                     // L
+        [[4, 4], [4, 4]],                                      // O
+        [[0, 5, 5], [5, 5, 0], [0, 0, 0]],                     // S
+        [[0, 6, 0], [6, 6, 6], [0, 0, 0]],                     // T
+        [[7, 7, 0], [0, 7, 7], [0, 0, 0]]                      // Z
+    ];
+
+    // Premenné stavu hry
+    let board = [];
+    let score = 0;
+    let lines = 0;
+    let level = 1;
+    let dropCounter = 0;
+    let dropInterval = 1000;
+    let lastTime = 0;
+    let isPaused = false;
+    let isGameOver = true;
+    let animationId = null;
+
+    // Stav aktívneho a ďalšieho dielika hráča
+    let player = {
+        pos: {x: 0, y: 0},
+        matrix: null,
+        next: null
+    };
+
+    // Odkazy na DOM prvky rozhrania
+    const scoreEl = document.getElementById('score');
+    const levelEl = document.getElementById('level');
+    const linesEl = document.getElementById('lines');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySubtitle = document.getElementById('overlay-subtitle');
+    const startBtn = document.getElementById('start-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+
+    // Vytvorenie prázdnej 2D matice
+    function createMatrix(w, h) {
+        const matrix = [];
+        while (h--) {
+            matrix.push(new Array(w).fill(0));
+        }
+        return matrix;
+    }
+
+    // Vytvorenie kópie tvaru dielika
+    function createPiece(type) {
+        return SHAPES[type].map(row => [...row]);
+    }
+
+    // Výber náhodného dielika
+    function randomPiece() {
+        const type = Math.floor(Math.random() * 7) + 1;
+        return createPiece(type);
+    }
+
+    // Vykreslenie jedného bloku (alebo ghost náhľadu)
+    function drawBlock(context, x, y, colorIndex, size = BLOCK_SIZE, isGhost = false) {
+        const color = COLORS[colorIndex];
+        const px = x * size;
+        const py = y * size;
+
+        if (isGhost) {
+            context.strokeStyle = color;
+            context.lineWidth = 2;
+            context.globalAlpha = 0.35;
+            context.strokeRect(px + 2, py + 2, size - 4, size - 4);
+            context.fillStyle = color;
+            context.globalAlpha = 0.1;
+            context.fillRect(px + 2, py + 2, size - 4, size - 4);
+            context.globalAlpha = 1.0;
+            return;
+        }
+
+        context.fillStyle = color;
+        context.fillRect(px + 1, py + 1, size - 2, size - 2);
+
+        context.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        context.fillRect(px + 1, py + 1, size - 2, 4);
+        context.fillRect(px + 1, py + 1, 4, size - 2);
+
+        context.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        context.fillRect(px + 1, py + size - 5, size - 2, 4);
+        context.fillRect(px + size - 5, py + 1, 4, size - 2);
+    }
+
+    // Vykreslenie mriežky na hracej ploche
+    function drawGrid() {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= COLS; x++) {
+            ctx.beginPath();
+            ctx.moveTo(x * BLOCK_SIZE, 0);
+            ctx.lineTo(x * BLOCK_SIZE, canvas.height);
+            ctx.stroke();
+        }
+        for (let y = 0; y <= ROWS; y++) {
+            ctx.beginPath();
+            ctx.moveTo(0, y * BLOCK_SIZE);
+            ctx.lineTo(canvas.width, y * BLOCK_SIZE);
+            ctx.stroke();
+        }
+    }
+
+    // Vykreslenie celej matice na zadaný posun
+    function drawMatrix(context, matrix, offset, size = BLOCK_SIZE, isGhost = false) {
+        matrix.forEach((row, y) => {
+            row.forEach((value, x) => {
+                if (value !== 0) {
+                    drawBlock(context, x + offset.x, y + offset.y, value, size, isGhost);
+                }
+            });
+        });
+    }
+
+    // Vykreslenie ďalšieho dielika v bočnom paneli
+    function drawNextPiece() {
+        nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+        if (!player.next) return;
+        const size = 24;
+        const offsetX = (nextCanvas.width / size - player.next[0].length) / 2;
+        const offsetY = (nextCanvas.height / size - player.next.length) / 2;
+        drawMatrix(nextCtx, player.next, {x: offsetX, y: offsetY}, size);
+    }
+
+    // Výpočet pozície ghost dielika
+    function getGhostPosition() {
+        const ghostPos = {x: player.pos.x, y: player.pos.y};
+        while (!collide(board, {pos: ghostPos, matrix: player.matrix})) {
+            ghostPos.y++;
+        }
+        ghostPos.y--;
+        return ghostPos;
+    }
+
+    // Vykreslenie celej hernej plochy
+    function draw() {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawGrid();
+        drawMatrix(ctx, board, {x: 0, y: 0});
+        if (player.matrix && !isGameOver) {
+            const ghostPos = getGhostPosition();
+            drawMatrix(ctx, player.matrix, ghostPos, BLOCK_SIZE, true);
+            drawMatrix(ctx, player.matrix, player.pos);
+        }
+    }
+
+    // Kontrola kolízie s okrajmi alebo uloženými blokmi
+    function collide(arena, playerObj) {
+        const [m, o] = [playerObj.matrix, playerObj.pos];
+        for (let y = 0; y < m.length; ++y) {
+            for (let x = 0; x < m[y].length; ++x) {
+                if (m[y][x] !== 0 &&
+                    (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Spojenie dielika s hernou plochou
+    function merge(arena, playerObj) {
+        playerObj.matrix.forEach((row, y) => {
+            row.forEach((value, x) => {
+                if (value !== 0) {
+                    arena[y + playerObj.pos.y][x + playerObj.pos.x] = value;
+                }
+            });
+        });
+    }
+
+    // Otočenie matice
+    function rotate(matrix, dir) {
+        for (let y = 0; y < matrix.length; ++y) {
+            for (let x = 0; x < y; ++x) {
+                [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+            }
+        }
+        if (dir > 0) {
+            matrix.forEach(row => row.reverse());
+        } else {
+            matrix.reverse();
+        }
+    }
+
+    // Otočenie dielika hráča s posunom pri kolízii
+    function playerRotate(dir) {
+        const pos = player.pos.x;
+        let offset = 1;
+        rotate(player.matrix, dir);
+        while (collide(board, player)) {
+            player.pos.x += offset;
+            offset = -(offset + (offset > 0 ? 1 : -1));
+            if (offset > player.matrix.length) {
+                rotate(player.matrix, -dir);
+                player.pos.x = pos;
+                return;
+            }
+        }
+    }
+
+    // Kontrola a vymazanie plných riadkov, výpočet skóre a levelu
+    function arenaSweep() {
+        let rowCount = 0;
+        outer: for (let y = board.length - 1; y >= 0; --y) {
+            for (let x = 0; x < board[y].length; ++x) {
+                if (board[y][x] === 0) {
+                    continue outer;
+                }
+            }
+            const row = board.splice(y, 1)[0].fill(0);
+            board.unshift(row);
+            ++y;
+            rowCount++;
+        }
+        if (rowCount > 0) {
+            const lineScores = [0, 40, 100, 300, 1200];
+            score += lineScores[rowCount] * level;
+            lines += rowCount;
+            level = Math.floor(lines / 10) + 1;
+            dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+            updateStats();
+        }
+    }
+
+    // Aktualizácia zobrazených štatistík
+    function updateStats() {
+        scoreEl.innerText = score;
+        levelEl.innerText = level;
+        linesEl.innerText = lines;
+    }
+
+    // Nasadenie nového dielika na vrch plochy
+    function playerReset() {
+        if (!player.next) {
+            player.next = randomPiece();
+        }
+        player.matrix = player.next;
+        player.next = randomPiece();
+        player.pos.y = 0;
+        player.pos.x = (Math.floor(COLS / 2)) - (Math.floor(player.matrix.length / 2));
+        drawNextPiece();
+        if (collide(board, player)) {
+            gameOver();
+        }
+    }
+
+    // Pád dielika o jeden riadok nadol
+    function playerDrop() {
+        player.pos.y++;
+        if (collide(board, player)) {
+            player.pos.y--;
+            merge(board, player);
+            playerReset();
+            arenaSweep();
+        }
+        dropCounter = 0;
+    }
+
+    // Okamžitý pád dielika až na dno
+    function playerHardDrop() {
+        while (!collide(board, player)) {
+            player.pos.y++;
+            score += 2;
+        }
+        player.pos.y--;
+        merge(board, player);
+        updateStats();
+        playerReset();
+        arenaSweep();
+        dropCounter = 0;
+    }
+
+    // Pohyb dielika doľava alebo doprava
+    function playerMove(dir) {
+        player.pos.x += dir;
+        if (collide(board, player)) {
+            player.pos.x -= dir;
+        }
+    }
+
+    // Hlavná animačná slučka hry
+    function update(time = 0) {
+        if (isPaused || isGameOver) return;
+        const deltaTime = time - lastTime;
+        lastTime = time;
+        dropCounter += deltaTime;
+        if (dropCounter > dropInterval) {
+            playerDrop();
+        }
+        draw();
+        animationId = requestAnimationFrame(update);
+    }
+
+    // Spustenie novej hry
+    function startGame() {
+        board = createMatrix(COLS, ROWS);
+        score = 0;
+        lines = 0;
+        level = 1;
+        dropInterval = 1000;
+        isGameOver = false;
+        isPaused = false;
+        player.next = null;
+        updateStats();
+        playerReset();
+        overlay.classList.add('hidden');
+        overlay.classList.remove('paused');
+        pauseBtn.innerText = 'PAUZA';
+        lastTime = performance.now();
+        if (animationId) cancelAnimationFrame(animationId);
+        update();
+    }
+
+    // Prepnutie pauzy
+    function togglePause() {
+        if (isGameOver) return;
+        isPaused = !isPaused;
+        if (isPaused) {
+            overlayTitle.innerText = 'PAUZA';
+            overlaySubtitle.innerText = 'Stlač P alebo tlačidlo pre pokračovanie';
+            startBtn.innerText = 'POKRAČOVAŤ';
+            overlay.classList.add('paused');
+            overlay.classList.remove('hidden');
+            pauseBtn.innerText = 'POKRAČOVAŤ';
+        } else {
+            overlay.classList.add('hidden');
+            pauseBtn.innerText = 'PAUZA';
+            lastTime = performance.now();
+            update();
+        }
+    }
+
+    // Ukončenie hry
+    function gameOver() {
+        isGameOver = true;
+        overlayTitle.innerText = 'KONIEC HRY';
+        overlaySubtitle.innerText = `Tvoje finálne skóre: ${score}`;
+        startBtn.innerText = 'HRAŤ ZNOVA';
+        overlay.classList.remove('paused');
+        overlay.classList.remove('hidden');
+    }
+
+    // Ovládanie klávesnicou
+    document.addEventListener('keydown', event => {
+        if (isGameOver) return;
+        if (event.key === 'p' || event.key === 'P') {
+            togglePause();
+            return;
+        }
+        if (isPaused) return;
+        if (event.key === 'a') {
+            playerMove(-1);
+        } else if (event.key === 'd') {
+            playerMove(1);
+        } else if (event.key === 'e') {
+            playerDrop();
+            score += 1;
+            updateStats();
+        } else if (event.key === 'w') {
+            playerRotate(1);
+        } else if (event.key === 's') {
+            playerRotate(-1); 
+        } else if (event.code === 'Space') {
+            event.preventDefault();
+            playerHardDrop();
+        }
+        draw();
+    });
+
+    // Kliknutie na tlačidlo štart / pokračovať
+    startBtn.addEventListener('click', () => {
+        if (isPaused) {
+            togglePause();
+        } else {
+            startGame();
+        }
+    });
+
+    // Kliknutie na tlačidlo pauza
+    pauseBtn.addEventListener('click', togglePause);
+
+    // Počiatočné vykreslenie prázdnej plochy
+    board = createMatrix(COLS, ROWS);
+    draw();
+</script>
+</body>
+</html>            font-weight: 800;
             text-align: center;
             letter-spacing: 2px;
             background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
